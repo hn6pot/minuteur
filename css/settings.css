@@ -1,0 +1,18 @@
+/* Interval and series cards with their − / + steppers. */
+.settings { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; transition: opacity 0.2s; }
+.settings.locked { opacity: 0.35; pointer-events: none; }
+
+.setting { display: grid; gap: 4px; padding: 10px 12px; border-radius: 18px; background: var(--surface); border: 1px solid var(--edge); }
+.setting > span { font-size: 0.75rem; color: var(--ink-soft); }
+
+.stepper { display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.stepper output { font-family: var(--font-digits); font-weight: 700; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.stepper button {
+  width: 36px; height: 36px; flex: none;
+  border: 0; border-radius: 50%;
+  background: var(--surface-strong);
+  font-size: 1.3rem; line-height: 1;
+}
+
+/* Small or landscape screens: settings give way to the time */
+@media (max-height: 560px) { .settings { display: none; } }

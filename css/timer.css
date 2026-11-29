@@ -1,0 +1,74 @@
+/* The timer screen: status line, ring with the big time, series marks, main buttons. */
+.app {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: calc(env(safe-area-inset-top, 0px) + 14px) max(18px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 18px) max(18px, env(safe-area-inset-left, 0px));
+}
+
+.top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.stats { display: flex; gap: 22px; }
+.stat { display: grid; justify-items: end; font-size: 0.78rem; color: var(--ink-soft); }
+.stat b { font-family: var(--font-digits); font-size: 1.25rem; font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
+
+.icon-btn {
+  width: 42px; height: 42px; flex: none;
+  display: grid; place-items: center;
+  border: 0; border-radius: 50%;
+  background: var(--surface-strong);
+}
+.icon-btn svg, .round-btn svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+
+.ring-box { position: relative; flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+.ring { width: min(100cqw, 100cqh, 330px); height: auto; aspect-ratio: 1; }
+.ring-track, .ring-progress { fill: none; stroke-width: 14; }
+.ring-track { stroke: var(--track); }
+.ring-progress {
+  stroke: url(#ring-gradient);
+  stroke-linecap: round;
+  stroke-dasharray: 753.98;
+  stroke-dashoffset: 753.98;
+}
+.ring-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.big {
+  font-family: var(--font-digits);
+  font-weight: 700;
+  font-size: 3.6rem;
+  font-size: min(20cqw, 20cqh, 6rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.caption { margin-top: 0.5em; font-size: 0.9rem; color: var(--ink-soft); min-height: 1.4em; }
+
+.strip { display: flex; width: 100%; margin: 6px 0 16px; }
+.strip span { flex: 1; min-width: 0; height: 6px; border-radius: 3px; background: var(--track); transition: background-color 0.3s; }
+.strip span.done { background: var(--pink); }
+.strip span.now { background: var(--violet); box-shadow: 0 0 0 2px rgba(142, 108, 255, 0.4); }
+
+.sound {
+  align-self: center; margin: 0 0 14px; padding: 11px 18px;
+  border: 0; border-radius: 22px; background: var(--gradient); font-weight: 600;
+}
+
+.controls { display: flex; gap: 10px; }
+.round-btn { width: 64px; height: 64px; flex: none; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--surface-strong); }
+.primary {
+  flex: 1; height: 64px; border: 0; border-radius: 32px;
+  background: var(--gradient); color: #fff;
+  font-family: var(--font-digits); font-weight: 700; font-size: 1.35rem;
+  box-shadow: 0 10px 30px -12px rgba(255, 111, 165, 0.7);
+}
+.primary:active, .round-btn:active, .icon-btn:active { transform: scale(0.97); }
+
+/* Full-screen flash when a new series starts */
+.flash { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; background: var(--gradient); transition: opacity 0.7s ease-out; }
+body.beep .flash { opacity: 0.85; transition: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .flash, .strip span { transition: none; }
+}

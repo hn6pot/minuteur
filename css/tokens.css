@@ -1,0 +1,37 @@
+/* Colours, fonts and page base. The timer is always dark: it is read mid-effort, often in a dim room. */
+:root {
+  --night: #0C0A1A;
+  --night-top: #24195A;
+  --surface: rgba(255, 255, 255, 0.06);
+  --surface-strong: rgba(255, 255, 255, 0.1);
+  --edge: rgba(255, 255, 255, 0.1);
+  --ink: #F4F2FF;
+  --ink-soft: #A9A2D8;
+  --track: #2A2450;
+  --violet: #8E6CFF;
+  --pink: #FF6FA5;
+  --danger: #FF5A6E;
+  --panel: #17123A;
+  --gradient: linear-gradient(90deg, var(--violet), var(--pink));
+  --font-digits: Sora, "SF Pro Rounded", system-ui, sans-serif;
+  --font-text: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+  color-scheme: dark;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: radial-gradient(120% 70% at 50% 0%, var(--night-top) 0%, var(--night) 62%) var(--night);
+  color: var(--ink);
+  font-family: var(--font-text);
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+[hidden] { display: none !important; }

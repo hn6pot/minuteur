@@ -1,0 +1,235 @@
+<title>Minuteur, look A</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600&family=Sora:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout: two sections, each pairs live phone mocks with short notes; the series strip is shown at 9 / 20 / 50 */
+:root{
+  --bg:#F3F1FF; --fg:#17142E; --muted:#5E5A7A; --card:#FFFFFF; --line:#DCD8F2;
+  --violet:#7C5CFF; --pink:#FF5C8A; --teal:#00A396; --amber:#FFB020;
+  --display:"Bricolage Grotesque", "Space Grotesk", system-ui, sans-serif;
+  --body:Inter, system-ui, -apple-system, sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#110F1F; --fg:#F1EFFF; --muted:#A9A4C8; --card:#1B1830; --line:#2E2A4A;
+  --violet:#9B82FF; --pink:#FF7AA2; --teal:#2ED3C4; --amber:#FFC24D; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#110F1F; --fg:#F1EFFF; --muted:#A9A4C8; --card:#1B1830; --line:#2E2A4A;
+  --violet:#9B82FF; --pink:#FF7AA2; --teal:#2ED3C4; --amber:#FFC24D; color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.5;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:32px 48px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;gap:48px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(2rem,5vw,3rem);line-height:1;margin:0 0 .35em}
+h2{font-family:var(--display);font-weight:800;font-size:1.6rem;margin:0;display:flex;align-items:center;gap:10px;text-wrap:balance}
+h2 i{font-style:normal;width:32px;height:32px;border-radius:10px;display:grid;place-items:center;color:#fff;font-size:1rem;flex:none}
+.s1 h2 i{background:var(--violet)} .s2 h2 i{background:var(--pink)}
+.lead{color:var(--muted);max-width:64ch;margin:0}
+section{display:grid;gap:20px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:28px;align-items:start}
+.col{display:grid;gap:12px;min-width:0}
+.col h3{margin:0;font-family:var(--display);font-size:1.15rem;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.reco{font-family:var(--body);font-size:.7rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:var(--amber);color:#2A1A00;padding:3px 8px;border-radius:6px}
+.notes{display:grid;gap:6px;margin:0;padding:0;list-style:none;font-size:.92rem}
+.notes li{padding-left:22px;position:relative}
+.notes li::before{position:absolute;left:0;font-weight:700}
+.notes .up::before{content:"+";color:var(--teal)} .notes .down::before{content:"−";color:var(--pink)} .notes .eq::before{content:"·";color:var(--muted)}
+
+/* Strip samples */
+.strips{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px 20px;display:grid;gap:14px}
+.strip{display:grid;grid-template-columns:5.5rem 1fr;gap:12px;align-items:center}
+.strip b{font-family:Sora,sans-serif;font-size:.95rem;font-variant-numeric:tabular-nums}
+.strip .bars{background:#0C0A1A;border-radius:12px;padding:12px 14px}
+
+/* Series strip, shared by the samples and the phones */
+.dots{display:flex;width:100%}
+.dots span{flex:1;height:5px;border-radius:3px;background:#2A2450;min-width:0}
+.dots span.done{background:#FF6FA5} .dots span.now{background:#8E6CFF;box-shadow:0 0 0 1.5px rgba(142,108,255,.45)}
+
+/* Phone */
+.phone{width:100%;max-width:320px;aspect-ratio:9/18.5;margin:0 auto;border-radius:42px;padding:10px;background:#0A0A0F;box-shadow:0 20px 50px -20px rgba(40,20,120,.45)}
+.screen{position:relative;width:100%;height:100%;border-radius:33px;overflow:hidden;display:flex;flex-direction:column;padding:38px 16px 16px;
+  background:radial-gradient(120% 80% at 50% 0%,#24195A 0%,#0C0A1A 60%);color:#F4F2FF;font-family:Inter,sans-serif}
+.notch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:84px;height:22px;border-radius:12px;background:#000;z-index:5}
+.top{display:flex;justify-content:space-between;align-items:flex-start;font-size:.76rem;color:#A9A2D8}
+.top b{display:block;font-family:Sora,sans-serif;font-size:1.1rem;color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+.menu{width:34px;height:34px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:1rem;color:#fff}
+.ringbox{flex:1;display:grid;place-items:center;position:relative;min-height:0}
+.ringbox svg{width:86%;max-width:230px;transform:rotate(-90deg)}
+.track{fill:none;stroke:#2A2450;stroke-width:14}
+.prog{fill:none;stroke:url(#gA);stroke-width:14;stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+.center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.time{font-family:Sora,sans-serif;font-weight:700;font-size:3.3rem;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.cap{font-size:.72rem;color:#A9A2D8;margin-top:6px}
+.phone .dots{margin:2px 0 12px}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 10px;padding:0 16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;border-radius:99px;padding:6px 11px;font:600 .74rem/1 Inter,sans-serif;cursor:pointer;font-variant-numeric:tabular-nums}
+.chip.on{background:#fff;color:#1A1240;border-color:#fff}
+.chip.add{border-style:dashed;color:#C9C2F0}
+.chip:focus-visible{outline:2px solid #FF6FA5;outline-offset:2px}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.08);border-radius:16px;padding:7px 10px}
+.card small{font-size:.66rem;color:#A9A2D8}
+.card div{display:flex;justify-content:space-between;align-items:center;font-family:Sora,sans-serif;font-weight:700;font-size:1rem;font-variant-numeric:tabular-nums}
+.card em{font-style:normal;width:22px;height:22px;border-radius:50%;background:rgba(255,255,255,.1);display:grid;place-items:center;font-size:.9rem;color:#fff}
+.ctl{display:flex;gap:8px}
+.ctl .r{width:50px;height:50px;border-radius:50%;background:rgba(255,255,255,.08);display:grid;place-items:center;font-size:1.2rem}
+.ctl .p{flex:1;height:50px;border-radius:25px;background:linear-gradient(90deg,#8E6CFF,#FF6FA5);display:grid;place-items:center;font-weight:600}
+
+/* Drawer variant */
+.drawer{position:absolute;inset:0;z-index:4;display:flex}
+.drawer .panel{width:78%;height:100%;background:#17123A;border-right:1px solid rgba(255,255,255,.08);padding:44px 14px 16px;display:flex;flex-direction:column;gap:10px}
+.drawer .shade{flex:1;background:rgba(5,4,15,.55)}
+.drawer h4{margin:0 0 4px;font-family:Sora,sans-serif;font-size:1.05rem}
+.preset{display:flex;justify-content:space-between;align-items:center;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:9px 11px}
+.preset.on{border-color:#8E6CFF;background:rgba(142,108,255,.16)}
+.preset strong{display:block;font-size:.82rem}
+.preset small{font-size:.7rem;color:#A9A2D8;font-variant-numeric:tabular-nums}
+.preset span{color:#A9A2D8;font-size:.9rem}
+.save{margin-top:auto;border:1px dashed rgba(255,255,255,.3);border-radius:14px;padding:10px;text-align:center;font-size:.78rem;font-weight:600;color:#D9D3FF}
+
+.foot{padding:18px 20px;border-radius:18px;background:var(--card);border:1px solid var(--line);display:grid;gap:6px}
+.foot strong{font-family:var(--display);font-size:1.1rem}
+.foot p{margin:0;color:var(--muted)}
+@media (prefers-reduced-motion:reduce){.prog{transition:none}}
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Minuteur : look A</h1>
+    <p class="lead">Deux réponses à tes questions : les traits quand il y a beaucoup de séries, et les séances enregistrées. Le téléphone de gauche marche : touche une séance enregistrée pour voir les traits changer.</p>
+  </header>
+
+  <section class="s1">
+    <h2><i>1</i>Les traits sous l'anneau</h2>
+    <p class="lead">Règle : la ligne garde toujours la même largeur, et chaque trait prend sa part. Plus il y a de séries, plus les traits sont fins et serrés. Jusqu'à 50 séries (le maximum), ça reste une barre lisible. Le trait en cours est violet, ceux déjà faits sont roses.</p>
+    <div class="strips" id="strips"></div>
+  </section>
+
+  <section class="s2">
+    <h2><i>2</i>Les séances enregistrées</h2>
+    <p class="lead">Oui, c'est possible : elles restent en mémoire dans le téléphone, sans compte ni serveur. Deux façons de les montrer.</p>
+    <div class="row">
+      <div class="col">
+        <h3>Pastilles au-dessus des réglages <span class="reco">Mon choix</span></h3>
+        <div class="phone"><div class="screen">
+          <div class="notch"></div>
+          <div class="top"><div>Série<b id="round">3/9</b></div><div style="text-align:right">Reste<b id="left">7:42</b></div></div>
+          <div class="ringbox">
+            <svg viewBox="0 0 280 280" aria-hidden="true">
+              <defs><linearGradient id="gA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8E6CFF"/><stop offset="1" stop-color="#FF6FA5"/></linearGradient></defs>
+              <circle class="track" cx="140" cy="140" r="120"/>
+              <circle class="prog" id="ring" cx="140" cy="140" r="120" stroke-dasharray="754" stroke-dashoffset="300"/>
+            </svg>
+            <div class="center"><div class="time" id="time">0:42</div><div class="cap">avant le prochain bip</div></div>
+          </div>
+          <div class="dots" id="dots"></div>
+          <div class="chips" id="chips" role="group" aria-label="Séances enregistrées"></div>
+          <div class="cards">
+            <div class="card"><small>Intervalle</small><div><em>−</em><span id="int">1:10</span><em>+</em></div></div>
+            <div class="card"><small>Séries</small><div><em>−</em><span id="reps">9</span><em>+</em></div></div>
+          </div>
+          <div class="ctl"><div class="r">↺</div><div class="p">Pause</div></div>
+        </div></div>
+        <ul class="notes">
+          <li class="up">Un appui pour changer de séance, sans ouvrir de menu.</li>
+          <li class="up">« + » enregistre les réglages affichés ; un appui long sur une pastille la supprime.</li>
+          <li class="eq">Le nom, c'est le réglage lui-même (« 9 × 1:10 »).</li>
+          <li class="down">Au-delà de 5 ou 6 séances, il faut faire défiler la ligne.</li>
+        </ul>
+      </div>
+
+      <div class="col">
+        <h3>Volet sur le côté</h3>
+        <div class="phone"><div class="screen">
+          <div class="notch"></div>
+          <div class="top"><div class="menu">☰</div><div style="text-align:right">Reste<b>10:30</b></div></div>
+          <div class="ringbox">
+            <svg viewBox="0 0 280 280" aria-hidden="true">
+              <circle class="track" cx="140" cy="140" r="120"/>
+            </svg>
+            <div class="center"><div class="time">1:10</div><div class="cap">par série</div></div>
+          </div>
+          <div class="ctl"><div class="r">↺</div><div class="p">Démarrer</div></div>
+          <div class="drawer">
+            <div class="panel">
+              <h4>Mes séances</h4>
+              <div class="preset on"><div><strong>Corde à sauter</strong><small>9 × 1:10</small></div><span>✎</span></div>
+              <div class="preset"><div><strong>Gainage</strong><small>20 × 0:45</small></div><span>✎</span></div>
+              <div class="preset"><div><strong>EMOM jambes</strong><small>12 × 1:00</small></div><span>✎</span></div>
+              <div class="preset"><div><strong>Sprint</strong><small>30 × 0:20</small></div><span>✎</span></div>
+              <div class="save">+ Enregistrer les réglages actuels</div>
+            </div>
+            <div class="shade"></div>
+          </div>
+        </div></div>
+        <ul class="notes">
+          <li class="up">Chaque séance a un nom à toi, et la liste peut être longue.</li>
+          <li class="down">Un appui de plus (ouvrir le volet) à chaque changement.</li>
+          <li class="down">Plus de code : nommer, renommer, supprimer.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <div class="foot">
+    <strong>Où vivent les séances enregistrées</strong>
+    <p>Dans la mémoire du navigateur du téléphone. Elles restent après une fermeture ou un redémarrage, mais ne passent pas d'un appareil à l'autre. Sur iPhone, l'appli ajoutée à l'écran d'accueil a sa propre mémoire, séparée de Safari : il suffit de les enregistrer depuis l'icône.</p>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const fmt = s => { s = Math.max(0, Math.ceil(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); };
+  const gapFor = n => n <= 12 ? 5 : n <= 24 ? 3 : 2;
+  function fill(el, n, current){
+    el.innerHTML = '';
+    el.style.gap = gapFor(n) + 'px';
+    for (let i = 0; i < n; i++){
+      const s = document.createElement('span');
+      if (i < current) s.className = 'done'; else if (i === current) s.className = 'now';
+      el.appendChild(s);
+    }
+  }
+
+  // Samples at 9, 20 and 50 series
+  [[9, 2], [20, 7], [50, 18]].forEach(([n, cur]) => {
+    const row = document.createElement('div'); row.className = 'strip';
+    row.innerHTML = '<b>' + n + ' séries</b><div class="bars"><div class="dots"></div></div>';
+    $('strips').appendChild(row);
+    fill(row.querySelector('.dots'), n, cur);
+  });
+
+  // Live phone with presets
+  const PRESETS = [[9, 70], [20, 45], [12, 60], [30, 20], [50, 15]];
+  let reps = 9, interval = 70, el = 2 * 70 + 28;
+  function chips(){
+    $('chips').innerHTML = '';
+    PRESETS.forEach(([r, i]) => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'chip' + (r === reps && i === interval ? ' on' : '');
+      b.textContent = r + ' × ' + fmt(i);
+      b.addEventListener('click', () => { reps = r; interval = i; el = Math.floor(reps / 3) * interval + interval * .4; chips(); render(); });
+      $('chips').appendChild(b);
+    });
+    const add = document.createElement('button'); add.type = 'button'; add.className = 'chip add'; add.textContent = '+';
+    add.setAttribute('aria-label', 'Enregistrer les réglages actuels');
+    $('chips').appendChild(add);
+  }
+  function render(){
+    const total = reps * interval, seg = Math.min(Math.floor(el / interval), reps - 1), into = el - seg * interval;
+    $('time').textContent = fmt(interval - into);
+    $('round').textContent = (seg + 1) + '/' + reps;
+    $('left').textContent = fmt(total - el);
+    $('ring').setAttribute('stroke-dashoffset', String(754 * (1 - into / interval)));
+    $('int').textContent = fmt(interval);
+    $('reps').textContent = reps;
+    fill($('dots'), reps, seg);
+  }
+  chips(); render();
+  setInterval(() => { el += 1; if (el >= reps * interval) el = 0; render(); }, 1000);
+})();
+</script>
