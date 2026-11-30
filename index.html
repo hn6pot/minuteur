@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0C0A1A">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Interval timer for the phone: series, beeps, flash and vibration.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Minuteur">
+<title>Interval timer</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@600;700&display=swap">
+<link rel="stylesheet" href="css/tokens.css">
+<link rel="stylesheet" href="css/timer.css">
+<link rel="stylesheet" href="css/settings.css">
+<link rel="stylesheet" href="css/drawer.css">
+</head>
+<body>
+<div class="flash" aria-hidden="true"></div>
+
+<main class="app">
+  <header class="top">
+    <button class="icon-btn" id="menu" type="button" aria-controls="drawer" aria-expanded="false" data-i18n-label="openSessions">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+    </button>
+    <div class="stats">
+      <div class="stat"><span data-i18n="series">Series</span><b id="round">1/9</b></div>
+      <div class="stat"><span data-i18n="remaining">Left</span><b id="remaining">10:30</b></div>
+    </div>
+  </header>
+
+  <section class="ring-box">
+    <svg class="ring" viewBox="0 0 280 280" aria-hidden="true">
+      <defs>
+        <linearGradient id="ring-gradient" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#FF6FA5"/>
+          <stop offset="1" stop-color="#8E6CFF"/>
+        </linearGradient>
+      </defs>
+      <g transform="rotate(-90 140 140)">
+        <circle class="ring-track" cx="140" cy="140" r="120"/>
+        <circle class="ring-progress" id="ring-progress" cx="140" cy="140" r="120"/>
+      </g>
+    </svg>
+    <div class="ring-center">
+      <div class="big" id="big" aria-live="off">1:10</div>
+      <div class="caption" id="caption"></div>
+    </div>
+  </section>
+
+  <div class="strip" id="strip" aria-hidden="true"></div>
+  <button class="sound" id="sound" type="button" data-i18n="soundBack" hidden></button>
+
+  <section class="settings" id="settings">
+    <div class="setting">
+      <span data-i18n="interval">Interval</span>
+      <div class="stepper">
+        <button type="button" data-step="interval" data-delta="-5" data-i18n-label="intervalDown">−</button>
+        <output id="interval-value">1:10</output>
+        <button type="button" data-step="interval" data-delta="5" data-i18n-label="intervalUp">+</button>
+      </div>
+    </div>
+    <div class="setting">
+      <span data-i18n="reps">Series</span>
+      <div class="stepper">
+        <button type="button" data-step="reps" data-delta="-1" data-i18n-label="repsDown">−</button>
+        <output id="reps-value">9</output>
+        <button type="button" data-step="reps" data-delta="1" data-i18n-label="repsUp">+</button>
+      </div>
+    </div>
+  </section>
+
+  <div class="controls">
+    <button class="round-btn" id="reset" type="button" data-i18n-label="reset">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg>
+    </button>
+    <button class="primary" id="main" type="button" data-i18n="start">Start</button>
+  </div>
+</main>
+
+<aside class="drawer" id="drawer" hidden>
+  <div class="drawer-panel" role="dialog" aria-modal="true" aria-labelledby="drawer-title">
+    <header class="drawer-head">
+      <h2 id="drawer-title" data-i18n="sessions">My sessions</h2>
+      <button class="icon-btn" id="drawer-close" type="button" data-i18n-label="close">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </header>
+    <p class="drawer-hint" id="drawer-hint" data-i18n="stopFirst" hidden></p>
+    <ul class="preset-list" id="preset-list"></ul>
+    <p class="preset-empty" id="preset-empty" data-i18n="empty" hidden></p>
+    <div class="save-slot" id="save-slot"></div>
+  </div>
+  <div class="drawer-shade" id="drawer-shade"></div>
+</aside>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
