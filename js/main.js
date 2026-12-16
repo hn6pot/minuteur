@@ -39,6 +39,7 @@ function persist() {
 }
 
 function scheduleFrom(el) {
+  audio.clear();
   nextEvent = firstEventIndex(events, el);
   audio.schedule(events.slice(nextEvent), el);
 }
@@ -61,7 +62,7 @@ async function start() {
   if (state === 'idle') { elapsedBase = -LEAD_SECONDS; lastSeries = -1; }
   state = 'running'; refresh();
   needsAudio = false; view.soundPrompt(false);
-  await audio.ready();
+  if (!(await audio.ready())) soundLost();
   events = buildEvents(interval, reps);
   resumeAt = now();
   scheduleFrom(elapsedBase);
@@ -80,6 +81,7 @@ function pause() {
 function finish() {
   state = 'done'; elapsedBase = total();
   cancelAnimationFrame(frame); wake.release(); view.flash();
+  needsAudio = false; view.soundPrompt(false);
   audio.forget();
   setTimeout(() => audio.stopKeepAlive(), 2000);
   persist(); refresh(); draw(total());
@@ -119,17 +121,29 @@ createDrawer({
 
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible' || state !== 'running') return;
-  audio.resume(); audio.clear(); scheduleFrom(elapsed()); wake.request();
+  audio.resume(); scheduleFrom(elapsed()); wake.request();
 });
 
-// After a reload the browser keeps sound locked until the next tap.
+// Until a tap brings Web Audio back, the loop plays the HTML beeps instead.
+function soundLost() { needsAudio = true; view.soundPrompt(true); }
+
+// iOS can stop the sound at any time (lock screen, call, Siri, AirPods), then bring it back.
+audio.onChange((running) => {
+  if (state !== 'running') return;
+  if (!running) { soundLost(); return; }
+  needsAudio = false; view.soundPrompt(false);
+  scheduleFrom(elapsed());
+});
+
+// After a reload or an interruption, the browser keeps sound locked until the next tap.
 document.addEventListener('pointerdown', async () => {
   if (!needsAudio) return;
   needsAudio = false; view.soundPrompt(false);
   audio.unlock();
-  await audio.ready();
+  const ok = await audio.ready();
   if (state !== 'running') return;
-  audio.clear(); scheduleFrom(elapsed()); wake.request();
+  if (!ok) soundLost();
+  scheduleFrom(elapsed()); wake.request();
 }, true);
 
 const restored = resolveSession(readSession(storage), now());

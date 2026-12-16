@@ -41,14 +41,19 @@ export function createAudio() {
   let ctx = null;
   let keepAlive = null;
   let scheduled = [];
-  let webAudio = false;
+  let changed = () => {};
+  const running = () => !!ctx && ctx.state === 'running';
 
   // Must run inside the tap handler, or the browser keeps the sound locked.
   function unlock() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* not supported */ }
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!ctx && AC) ctx = new AC();
+      if (!ctx && AC) {
+        ctx = new AC();
+        // iOS interrupts the context (lock screen, call, Siri, AirPods): drop the queued beeps, or they play late.
+        ctx.onstatechange = () => { if (!running()) clear(); changed(running()); };
+      }
       if (ctx) {
         const src = ctx.createBufferSource();
         src.buffer = ctx.createBuffer(1, 1, SAMPLE_RATE);
@@ -71,10 +76,12 @@ export function createAudio() {
     });
   }
 
+  // resume() can hang forever on iOS, so stop waiting after a moment.
   async function ready() {
-    try { if (ctx && ctx.state !== 'running') await ctx.resume(); } catch { /* ignore */ }
-    webAudio = !!ctx && ctx.state === 'running';
-    return webAudio;
+    try {
+      if (ctx && !running()) await Promise.race([ctx.resume(), new Promise((r) => { setTimeout(r, 500); })]);
+    } catch { /* ignore */ }
+    return running();
   }
 
   function tone(freq, at, dur, vol) {
@@ -99,7 +106,7 @@ export function createAudio() {
 
   // Queues every remaining beep ahead of time, so they stay on time even if the page stalls.
   function schedule(events, elapsed) {
-    if (!webAudio) return;
+    if (!running()) return;
     const now = ctx.currentTime;
     events.forEach((e) => play(e.type, now + (e.t - elapsed) + 0.05));
   }
@@ -119,5 +126,7 @@ export function createAudio() {
   function resume() { if (ctx && ctx.state !== 'running') ctx.resume(); }
   function stopKeepAlive() { try { if (keepAlive) keepAlive.pause(); } catch { /* ignore */ } }
 
-  return { unlock, ready, schedule, playFallback, clear, forget, resume, stopKeepAlive, get webAudio() { return webAudio; } };
+  function onChange(fn) { changed = fn; }
+
+  return { unlock, ready, schedule, playFallback, clear, forget, resume, stopKeepAlive, onChange, get webAudio() { return running(); } };
 }
