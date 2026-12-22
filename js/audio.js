@@ -34,6 +34,8 @@ function wavUri(seq) {
   return `data:audio/wav;base64,${btoa(bin)}`;
 }
 
+const sleep = (ms) => new Promise((r) => { setTimeout(r, ms); });
+
 export function createAudio() {
   const uris = Object.fromEntries(Object.keys(SOUNDS).map((k) => [k, wavUri(SOUNDS[k])]));
   const silence = wavUri([[0, 1]]);
@@ -42,17 +44,31 @@ export function createAudio() {
   let keepAlive = null;
   let scheduled = [];
   let changed = () => {};
-  const running = () => !!ctx && ctx.state === 'running';
+  // After an app switch, iOS can say "running" while the clock is frozen and nothing plays
+  // (WebKit bug 263627): the context counts as working only once its clock was seen moving.
+  let live = false;
+  let checks = 0;
+  const running = () => live && ctx.state === 'running';
+
+  function createContext(AC) {
+    const c = new AC();
+    // iOS interrupts the context (lock screen, call, Siri, AirPods): drop the queued beeps, or they play late.
+    c.onstatechange = async () => {
+      if (c !== ctx || checks) return;
+      if (c.state !== 'running') { live = false; clear(); changed(false); } else if (await ready()) changed(true);
+    };
+    return c;
+  }
 
   // Must run inside the tap handler, or the browser keeps the sound locked.
   function unlock() {
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* not supported */ }
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (!ctx && AC) {
-        ctx = new AC();
-        // iOS interrupts the context (lock screen, call, Siri, AirPods): drop the queued beeps, or they play late.
-        ctx.onstatechange = () => { if (!running()) clear(); changed(running()); };
+      if (AC && !live) {
+        const old = ctx;
+        ctx = createContext(AC);
+        if (old) old.close().catch(() => {});
       }
       if (ctx) {
         const src = ctx.createBufferSource();
@@ -76,12 +92,30 @@ export function createAudio() {
     });
   }
 
-  // resume() can hang forever on iOS, so stop waiting after a moment.
-  async function ready() {
+  // Starts the context if needed and checks that its clock moves.
+  // suspend() and resume() can hang forever on iOS, so stop waiting after a moment.
+  async function ready(restart = false) {
+    const c = ctx;
+    if (!c) return false;
+    checks++;
     try {
-      if (ctx && !running()) await Promise.race([ctx.resume(), new Promise((r) => { setTimeout(r, 500); })]);
-    } catch { /* ignore */ }
+      if (restart) await Promise.race([c.suspend(), sleep(500)]);
+      if (c.state !== 'running') await Promise.race([c.resume(), sleep(500)]);
+      const from = c.currentTime;
+      let moves = false;
+      for (let i = 0; i < 25 && !moves; i++) { await sleep(20); moves = c.currentTime > from; }
+      if (c === ctx) live = moves;
+    } catch { if (c === ctx) live = false; } finally { checks--; }
     return running();
+  }
+
+  // Back from another app: trust nothing until recover() or the next tap.
+  function suspect() { live = false; clear(); }
+
+  // Restarting the context is what unfreezes it on iOS.
+  function recover() {
+    if (keepAlive) keepAlive.play().catch(() => {});
+    return ready(true);
   }
 
   function tone(freq, at, dur, vol) {
@@ -123,10 +157,9 @@ export function createAudio() {
   }
 
   function forget() { scheduled = []; }
-  function resume() { if (ctx && ctx.state !== 'running') ctx.resume(); }
   function stopKeepAlive() { try { if (keepAlive) keepAlive.pause(); } catch { /* ignore */ } }
 
   function onChange(fn) { changed = fn; }
 
-  return { unlock, ready, schedule, playFallback, clear, forget, resume, stopKeepAlive, onChange, get webAudio() { return running(); } };
+  return { unlock, ready, suspect, recover, schedule, playFallback, clear, forget, stopKeepAlive, onChange, get webAudio() { return running(); } };
 }

@@ -1,5 +1,5 @@
 // Offline support: serves the saved copy at once, then refreshes it in the background.
-const CACHE = 'minuteur-v1';
+const CACHE = 'minuteur-v2';
 const SHELL = [
   './',
   'index.html',

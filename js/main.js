@@ -62,7 +62,7 @@ async function start() {
   if (state === 'idle') { elapsedBase = -LEAD_SECONDS; lastSeries = -1; }
   state = 'running'; refresh();
   needsAudio = false; view.soundPrompt(false);
-  if (!(await audio.ready())) soundLost();
+  if (await audio.ready()) soundBack(); else soundLost();
   events = buildEvents(interval, reps);
   resumeAt = now();
   scheduleFrom(elapsedBase);
@@ -119,32 +119,41 @@ createDrawer({
   onLoad: (p) => applySettings({ interval: p.interval, reps: p.reps }),
 });
 
-document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState !== 'visible' || state !== 'running') return;
-  audio.resume(); scheduleFrom(elapsed()); wake.request();
+document.addEventListener('visibilitychange', async () => {
+  if (document.visibilityState !== 'visible') return;
+  audio.suspect();
+  if (state !== 'running') return;
+  wake.request();
+  const ok = await audio.recover();
+  if (state !== 'running') return;
+  if (ok) soundBack(); else soundLost();
+  scheduleFrom(elapsed());
 });
 
 // Until a tap brings Web Audio back, the loop plays the HTML beeps instead.
 function soundLost() { needsAudio = true; view.soundPrompt(true); }
+function soundBack() { needsAudio = false; view.soundPrompt(false); }
 
 // iOS can stop the sound at any time (lock screen, call, Siri, AirPods), then bring it back.
 audio.onChange((running) => {
   if (state !== 'running') return;
   if (!running) { soundLost(); return; }
-  needsAudio = false; view.soundPrompt(false);
+  soundBack();
   scheduleFrom(elapsed());
 });
 
 // After a reload or an interruption, the browser keeps sound locked until the next tap.
-document.addEventListener('pointerdown', async () => {
+// On a touch screen only the end of the touch unlocks sound: pointerdown counts for a mouse only.
+async function turnSoundBackOn() {
   if (!needsAudio) return;
-  needsAudio = false; view.soundPrompt(false);
+  soundBack();
   audio.unlock();
   const ok = await audio.ready();
   if (state !== 'running') return;
   if (!ok) soundLost();
   scheduleFrom(elapsed()); wake.request();
-}, true);
+}
+['touchend', 'click'].forEach((type) => document.addEventListener(type, turnSoundBackOn, true));
 
 const restored = resolveSession(readSession(storage), now());
 if (restored) {
